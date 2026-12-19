@@ -1,0 +1,51 @@
+title: ClickFix - Suspicious Command Saved in Run Dialog History (RunMRU)
+id: 6f3b2a7e-1c4d-4e8a-9b7f-2d1e0c5a9b01
+status: experimental
+description: |
+  Detects a value written to the Run dialog history (RunMRU) that contains a script interpreter
+  or LOLBin together with a web link or a fake-CAPTCHA lure phrase. This is the classic ClickFix
+  "Win+R, Ctrl+V, Enter" footprint.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_potential_clickfix_execution.yml
+author: Threat Decoded
+date: 2026-12-12
+tags:
+  - attack.execution
+  - attack.t1204.004
+  - attack.t1059.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|contains: '\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU\'
+  selection_tool:
+    Details|contains:
+      - 'powershell'
+      - 'pwsh'
+      - 'mshta'
+      - 'msiexec'
+      - 'rundll32'
+      - 'curl'
+      - 'bitsadmin'
+      - 'certutil'
+      - 'cmd /c'
+      - 'conhost'
+  selection_hint:
+    Details|contains:
+      - 'http://'
+      - 'https://'
+      - 'captcha'
+      - 'verif'
+      - 'human'
+      - 'robot'
+      - '-enc'
+      - 'iex'
+      - 'invoke-expression'
+      - 'frombase64'
+  condition: all of selection_*
+falsepositives:
+  - Admins who launch scripts or installers from the Run dialog
+  - Phishing-simulation or red-team exercises
+level: high
