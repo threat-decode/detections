@@ -1,0 +1,11 @@
+// Run dialog history (RunMRU) holding an interpreter plus a link or lure word
+// Platform: Elastic Security (ES|QL), Elastic Defend data. Written for Elastic 8.15+ / 9.x.
+// ES|QL LIKE is case-sensitive, so strings are lowered first. Tune before alerting.
+FROM logs-endpoint.events.registry-*
+| WHERE event.action == "modification"
+  AND registry.path LIKE "*\\\\Explorer\\\\RunMRU\\\\*"
+| EVAL v = TO_LOWER(MV_CONCAT(registry.data.strings, " "))
+| WHERE (v LIKE "*powershell*" OR v LIKE "*mshta*" OR v LIKE "*msiexec*" OR v LIKE "*curl*" OR v LIKE "*rundll32*")
+  AND (v LIKE "*http*" OR v LIKE "*captcha*" OR v LIKE "*verif*" OR v LIKE "*human*" OR v LIKE "*robot*")
+| KEEP @timestamp, host.name, user.name, registry.path, v
+| SORT @timestamp DESC
