@@ -1,0 +1,46 @@
+title: TerminalFix - Windows Terminal PowerShell Downloads Archive to ProgramData or Temp
+id: 3c7e1b24-9d5a-4a6f-b2c8-7e0f1d3a6b03
+status: experimental
+description: |
+  Newer ClickFix variants (TerminalFix, Win+X then I) tell the victim to paste into Windows Terminal,
+  which leaves no RunMRU entry. Detects PowerShell started under Windows Terminal that downloads
+  content and writes or expands it under ProgramData or Temp.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/08/28/terminalfix-campaign-deploys-reverse-tunnel-through-multistage-intrusion/
+author: Threat Decoded
+date: 2026-12-12
+tags:
+  - attack.execution
+  - attack.t1204.004
+  - attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\WindowsTerminal.exe'
+      - '\OpenConsole.exe'
+  selection_child:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  selection_download:
+    CommandLine|contains:
+      - 'invoke-webrequest'
+      - 'iwr '
+      - 'irm '
+      - 'downloadfile'
+      - 'start-bitstransfer'
+      - 'curl'
+  selection_path:
+    CommandLine|contains:
+      - '\ProgramData\'
+      - '$env:ProgramData'
+      - '\AppData\Local\Temp'
+      - '$env:TEMP'
+      - 'expand-archive'
+  condition: all of selection_*
+falsepositives:
+  - Developers and admins downloading tools from Terminal (tune by user and host group)
+level: medium

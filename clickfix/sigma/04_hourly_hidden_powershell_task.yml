@@ -1,0 +1,43 @@
+title: Scheduled Task Created to Run Hidden PowerShell From AppData Every Hour
+id: 8e2f5d63-4a1b-4c9e-a7d3-1b6c0e9f2a04
+status: experimental
+description: |
+  ClickFix payloads often survive cleanup with a scheduled task that re-downloads and repairs
+  them (e.g. "PDFViewerMaintenance", hourly). Detects schtasks creating an hourly task that runs
+  PowerShell hidden with execution-policy bypass from a user-writable folder.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/
+author: Threat Decoded
+date: 2026-12-12
+tags:
+  - attack.persistence
+  - attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: '\schtasks.exe'
+    CommandLine|contains: '/create'
+  selection_freq:
+    CommandLine|contains:
+      - '/sc hourly'
+      - '/sc minute'
+      - '/mo 60'
+  selection_payload:
+    CommandLine|contains: 'powershell'
+  selection_flags:
+    CommandLine|contains:
+      - 'bypass'
+      - 'hidden'
+      - '-w h'
+  selection_path:
+    CommandLine|contains:
+      - '\AppData\'
+      - '%LOCALAPPDATA%'
+      - '$env:LOCALAPPDATA'
+      - '\ProgramData\'
+  condition: all of selection_*
+falsepositives:
+  - Legitimate per-user updaters (allowlist by task name and signer)
+level: high
