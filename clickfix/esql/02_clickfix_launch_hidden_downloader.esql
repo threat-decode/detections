@@ -1,0 +1,13 @@
+// Explorer (Run dialog) or Windows Terminal starting a hidden downloader
+// Platform: Elastic Security (ES|QL), Elastic Defend data. Written for Elastic 8.15+ / 9.x.
+// ES|QL LIKE is case-sensitive, so strings are lowered first. Tune before alerting.
+FROM logs-endpoint.events.process-*
+| WHERE event.type == "start"
+  AND process.parent.name IN ("explorer.exe", "WindowsTerminal.exe", "OpenConsole.exe")
+  AND process.name IN ("powershell.exe", "pwsh.exe", "mshta.exe", "msiexec.exe", "cmd.exe")
+| EVAL cmd = TO_LOWER(process.command_line)
+| WHERE cmd LIKE "*http*"
+  AND (cmd LIKE "*-w h*" OR cmd LIKE "*hidden*" OR cmd LIKE "*iwr *" OR cmd LIKE "*irm *"
+       OR cmd LIKE "*invoke-webrequest*" OR cmd LIKE "*unblock-file*" OR cmd LIKE "*frombase64*" OR cmd LIKE "*/i http*")
+| KEEP @timestamp, host.name, user.name, process.parent.name, process.name, cmd
+| SORT @timestamp DESC

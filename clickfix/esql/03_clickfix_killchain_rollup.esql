@@ -1,0 +1,14 @@
+// Kill-chain roll-up: hosts that show a ClickFix launch AND hourly persistence AND an
+//    unusual child (AI agent, python tunnel, remote tool) within 24h. Highest-priority triage list.
+// Platform: Elastic Security (ES|QL), Elastic Defend data. Written for Elastic 8.15+ / 9.x.
+// ES|QL LIKE is case-sensitive, so strings are lowered first. Tune before alerting.
+FROM logs-endpoint.events.process-*
+| WHERE @timestamp > NOW() - 24 hours AND event.type == "start"
+| EVAL cmd = TO_LOWER(process.command_line), parent = TO_LOWER(process.parent.name), img = TO_LOWER(process.name)
+| EVAL launch  = CASE(parent IN ("explorer.exe", "windowsterminal.exe") AND img IN ("powershell.exe", "pwsh.exe", "mshta.exe", "msiexec.exe") AND cmd LIKE "*http*", 1, 0),
+       persist = CASE(img == "schtasks.exe" AND cmd LIKE "*/create*" AND (cmd LIKE "*/sc hourly*" OR cmd LIKE "*/sc minute*") AND cmd LIKE "*powershell*", 1, 0),
+       oddtool = CASE(img IN ("opencode.exe", "pythonw.exe", "deno.exe", "node.exe", "anydesk.exe", "client32.exe") AND parent IN ("powershell.exe", "pwsh.exe", "cmd.exe"), 1, 0)
+| STATS launches = SUM(launch), persistence = SUM(persist), odd_tools = SUM(oddtool), first_seen = MIN(@timestamp) BY host.name
+| EVAL stages = CASE(launches > 0, 1, 0) + CASE(persistence > 0, 1, 0) + CASE(odd_tools > 0, 1, 0)
+| WHERE stages >= 2
+| SORT stages DESC, first_seen ASC
