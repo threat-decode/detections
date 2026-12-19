@@ -1,0 +1,12 @@
+// ClickFix: suspicious command saved in Run dialog history (RunMRU)
+// Platform: Microsoft Defender XDR advanced hunting / Microsoft Sentinel (Defender XDR connector)
+// Sigma twin: sigma/01_clickfix_runmru_registry.yml   ATT&CK: T1204.004, T1059.001
+DeviceRegistryEvents
+| where Timestamp > ago(7d)
+| where ActionType == "RegistryValueSet"
+| where RegistryKey has @"\Explorer\RunMRU"
+| where RegistryValueName != "MRUList"
+| where RegistryValueData matches regex @"(?i)(powershell|pwsh|mshta|msiexec|rundll32|curl|bitsadmin|certutil|cmd /c|conhost)"
+| where RegistryValueData matches regex @"(?i)(https?://|captcha|verif|human|robot|-enc|\biex\b|invoke-expression|frombase64)"
+| project Timestamp, DeviceName, InitiatingProcessAccountName, RegistryKey, RegistryValueName, RegistryValueData
+| sort by Timestamp desc
