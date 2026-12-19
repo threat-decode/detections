@@ -1,0 +1,23 @@
+// Kill-chain roll-up: hosts showing at least two of these three stages in the last 24 hours
+//   1) ClickFix launch   (Explorer / Windows Terminal starts a downloader)
+//   2) Persistence       (hourly or per-minute scheduled task running PowerShell)
+//   3) Odd tool          (AI agent, python tunnel, Deno/Node, remote access tool started by a script)
+// Highest-priority triage list. Twin of esql/03_clickfix_killchain_rollup.esql.
+// Platform: Microsoft Defender XDR advanced hunting / Microsoft Sentinel (Defender XDR connector)
+DeviceProcessEvents
+| where Timestamp > ago(24h)
+| extend cmd = tolower(ProcessCommandLine), parent = tolower(InitiatingProcessFileName), img = tolower(FileName)
+| summarize
+    Launches    = countif(parent in ("explorer.exe", "windowsterminal.exe", "openconsole.exe")
+                          and img in ("powershell.exe", "pwsh.exe", "mshta.exe", "msiexec.exe")
+                          and cmd contains "http"),
+    Persistence = countif(img == "schtasks.exe" and cmd contains "/create"
+                          and (cmd contains "/sc hourly" or cmd contains "/sc minute")
+                          and cmd contains "powershell"),
+    OddTools    = countif(img in ("opencode.exe", "pythonw.exe", "deno.exe", "node.exe", "anydesk.exe", "client32.exe")
+                          and parent in ("powershell.exe", "pwsh.exe", "cmd.exe")),
+    FirstSeen   = min(Timestamp)
+    by DeviceName
+| extend Stages = toint(Launches > 0) + toint(Persistence > 0) + toint(OddTools > 0)
+| where Stages >= 2
+| sort by Stages desc, FirstSeen asc

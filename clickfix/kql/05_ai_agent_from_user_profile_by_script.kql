@@ -1,0 +1,11 @@
+// AI coding agent (OpenCode) launched unattended by a script from a hidden AppData/ProgramData folder
+// Platform: Microsoft Defender XDR advanced hunting / Microsoft Sentinel (Defender XDR connector)
+// Sigma twin: sigma/05_ai_agent_from_user_profile_by_script.yml   ATT&CK: T1059, T1005
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where FileName =~ "opencode.exe" or ProcessVersionInfoOriginalFileName =~ "opencode.exe"
+| where InitiatingProcessFileName in~ ("powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe")
+| where FolderPath matches regex @"(?i)(\\AppData\\Local\\|\\AppData\\Roaming\\|\\ProgramData\\)"
+| where not(FolderPath matches regex @"(?i)(\\AppData\\Local\\Programs\\|\\node_modules\\|\\scoop\\)")
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, InitiatingProcessCommandLine, FolderPath, ProcessCommandLine
+| sort by Timestamp desc

@@ -1,0 +1,12 @@
+// TerminalFix (Win+X, I): PowerShell under Windows Terminal downloads to ProgramData or Temp.
+// This variant leaves no RunMRU entry, so it needs its own query.
+// Platform: Microsoft Defender XDR advanced hunting / Microsoft Sentinel (Defender XDR connector)
+// Sigma twin: sigma/03_terminalfix_terminal_spawns_downloader.yml   ATT&CK: T1204.004, T1059.001
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where InitiatingProcessFileName in~ ("WindowsTerminal.exe", "OpenConsole.exe")
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine matches regex @"(?i)(invoke-webrequest|\biwr |\birm |downloadfile|start-bitstransfer|curl)"
+| where ProcessCommandLine matches regex @"(?i)(\\ProgramData\\|\$env:ProgramData|\\AppData\\Local\\Temp|\$env:TEMP|expand-archive)"
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FileName, ProcessCommandLine
+| sort by Timestamp desc

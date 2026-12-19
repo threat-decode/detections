@@ -1,0 +1,14 @@
+// Persistence: scheduled task that runs hidden PowerShell from a user-writable folder every hour
+// (e.g. a fake "PDFViewerMaintenance" repair task).
+// Platform: Microsoft Defender XDR advanced hunting / Microsoft Sentinel (Defender XDR connector)
+// Sigma twin: sigma/04_hourly_hidden_powershell_task.yml   ATT&CK: T1053.005
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where FileName =~ "schtasks.exe"
+| where ProcessCommandLine contains "/create"
+| where ProcessCommandLine matches regex @"(?i)(/sc hourly|/sc minute|/mo 60)"
+| where ProcessCommandLine contains "powershell"
+| where ProcessCommandLine matches regex @"(?i)(bypass|hidden|-w h)"
+| where ProcessCommandLine matches regex @"(?i)(\\AppData\\|%LOCALAPPDATA%|\$env:LOCALAPPDATA|\\ProgramData\\)"
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, ProcessCommandLine
+| sort by Timestamp desc

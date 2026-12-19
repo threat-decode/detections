@@ -1,0 +1,10 @@
+// ClickFix: explorer.exe (Run dialog) launches a hidden script interpreter with download behaviour
+// Platform: Microsoft Defender XDR advanced hunting / Microsoft Sentinel (Defender XDR connector)
+// Sigma twin: sigma/02_clickfix_explorer_spawns_downloader.yml   ATT&CK: T1204.004, T1059.001, T1105
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where InitiatingProcessFileName =~ "explorer.exe"
+| where FileName in~ ("powershell.exe", "pwsh.exe", "mshta.exe", "msiexec.exe", "cmd.exe")
+| where ProcessCommandLine matches regex @"(?i)(-w h|-windowstyle hidden|\biwr |\birm |invoke-webrequest|invoke-restmethod|downloadstring|unblock-file|frombase64string| -enc|/i http|mshta http)"
+| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FileName, ProcessCommandLine
+| sort by Timestamp desc
