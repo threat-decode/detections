@@ -86,8 +86,6 @@ Found a false positive or a better filter? Open an issue or a pull request.
 - No real CAPTCHA ever asks you to press Win + R or paste anything. Close the page.
 - On a work laptop? Don't fix it yourself. Report it to your security team right away.
 
-In India, call the cyber crime helpline **1930** or report at [cybercrime.gov.in](https://cybercrime.gov.in).
-
 ## 📜 License
 
 Rules and queries are released under the [Detection Rule License (DRL) 1.1](../LICENSE). Keep the `author: Threat Decoded` credit and a link back to this repo when you share them.
