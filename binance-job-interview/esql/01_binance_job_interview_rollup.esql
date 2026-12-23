@@ -1,4 +1,4 @@
-// Fake job interview roll-up: Macs showing two or more stages in 24 hours
+// Binance job interview roll-up: Macs showing two or more stages in 24 hours
 // Not yet run against live data. Edit the placeholder values, then tune before alerting.
 FROM logs-endpoint.events.process-*, logs-endpoint.events.file-*
 | WHERE @timestamp > NOW() - 24 hours AND host.os.type == "macos"
