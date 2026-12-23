@@ -1,0 +1,15 @@
+// Fake job interview roll-up: Macs showing two or more stages in 24 hours
+// Not yet run against live data. Edit the placeholder values, then tune before alerting.
+FROM logs-endpoint.events.process-*, logs-endpoint.events.file-*
+| WHERE @timestamp > NOW() - 24 hours AND host.os.type == "macos"
+| EVAL cmd = TO_LOWER(COALESCE(process.command_line, "")), pcmd = TO_LOWER(COALESCE(process.parent.command_line, "")),
+       img = TO_LOWER(COALESCE(process.name, "")), exe = TO_LOWER(COALESCE(process.executable, "")), path = TO_LOWER(COALESCE(file.path, ""))
+| EVAL clone = CASE(event.category == "process" AND img == "git" AND cmd LIKE "* clone *" AND NOT cmd LIKE "*your-org/*", 1, 0),
+       swap  = CASE(event.category == "file" AND (path LIKE "/opt/homebrew/cellar/*" OR path LIKE "/usr/local/cellar/*")
+                    AND (path LIKE "*/libexec/*" OR path LIKE "*/bin/*") AND NOT exe LIKE "*/library/homebrew/*", 1, 0),
+       odd   = CASE(event.category == "process" AND pcmd LIKE "*/pyenv*" AND NOT pcmd LIKE "*install*" AND NOT pcmd LIKE "*update*"
+                    AND img IN ("curl", "wget", "osascript", "nc", "base64", "openssl"), 1, 0)
+| STATS clones = SUM(clone), swaps = SUM(swap), odd_children = SUM(odd), first_seen = MIN(@timestamp) BY host.name
+| EVAL stages = CASE(clones > 0, 1, 0) + CASE(swaps > 0, 1, 0) + CASE(odd_children > 0, 1, 0)
+| WHERE stages >= 2
+| SORT stages DESC, first_seen ASC

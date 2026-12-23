@@ -1,0 +1,13 @@
+// Pipeline deployment token used from outside the build network
+// Platform: Microsoft Sentinel / Log Analytics, AKS resource-specific table AKSAudit (diagnostic category kube-audit)
+// Sigma twin: sigma/05_k8s_deploy_token_new_source.yml   ATT&CK: T1528, T1078
+// Not yet run against live data. Edit the placeholder values first.
+let pipeline = "system:serviceaccount:ci:YOUR-CI-DEPLOYER";
+let build_network = "10.20.30.0/24";
+AKSAudit
+| where TimeGenerated > ago(7d)
+| where tostring(User.username) == pipeline
+| mv-expand Ip = SourceIps to typeof(string)
+| where not(ipv4_is_in_range(Ip, build_network))
+| summarize Requests = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated), Verbs = make_set(Verb, 20) by Ip, UserAgent
+| sort by FirstSeen asc

@@ -1,0 +1,40 @@
+title: Pyenv Launches A Network Or Scripting Tool
+id: 6f0f7c1e-3a52-4c0b-9d57-1a2b6e8c0303
+status: experimental
+description: |
+  pyenv only switches Python versions. It has little reason to start curl, osascript or netcat,
+  except when a user installs or updates a Python version. pyenv is a shell script, so the rule
+  looks at the parent command line and not at the process name.
+references:
+  - https://www.binance.com/en/blog/community/3229153443759566763
+  - https://www.ic3.gov/PSA/2026/PSA261217
+author: Threat Decoded
+date: 2026-12-23
+tags:
+  - attack.execution
+  - attack.t1059.004
+  - attack.command-and-control
+  - attack.t1071
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection:
+    ParentCommandLine|contains:
+      - '/libexec/pyenv'
+      - '/bin/pyenv'
+    Image|endswith:
+      - '/curl'
+      - '/wget'
+      - '/osascript'
+      - '/nc'
+      - '/base64'
+      - '/openssl'
+  filter_install:
+    ParentCommandLine|contains:
+      - 'install'
+      - 'update'
+  condition: selection and not filter_install
+falsepositives:
+  - pyenv plugins
+level: high

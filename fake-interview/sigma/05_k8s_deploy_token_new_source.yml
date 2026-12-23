@@ -1,0 +1,27 @@
+title: Pipeline Deployment Token Used From Outside The Build Network
+id: 6f0f7c1e-3a52-4c0b-9d57-1a2b6e8c0505
+status: experimental
+description: |
+  The pipeline's own token should only ever be used from the build servers. If it shows up from a
+  laptop, VPN or unknown address, treat it as stolen. Edit the user name and network range before use.
+references:
+  - https://www.binance.com/en/blog/community/3229153443759566763
+  - https://www.ic3.gov/PSA/2026/PSA261217
+author: Threat Decoded
+date: 2026-12-23
+tags:
+  - attack.credential-access
+  - attack.t1528
+  - attack.t1078
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    user.username: 'system:serviceaccount:ci:YOUR-CI-DEPLOYER'
+  filter_build_network:
+    sourceIPs|cidr: '10.20.30.0/24'
+  condition: selection and not filter_build_network
+falsepositives:
+  - A new build server that is not in the range yet
+level: critical

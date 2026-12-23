@@ -1,0 +1,14 @@
+// Kubernetes workload created outside the deployment pipeline
+// Platform: Microsoft Sentinel / Log Analytics, AKS resource-specific table AKSAudit (diagnostic category kube-audit)
+// Sigma twin: sigma/04_k8s_workload_created_outside_pipeline.yml   ATT&CK: T1610, T1528
+// Not yet run against live data. Edit the placeholder values first.
+let pipeline = "system:serviceaccount:ci:YOUR-CI-DEPLOYER";
+AKSAudit
+| where TimeGenerated > ago(7d)
+| where Verb == "create"
+| where tostring(ObjectRef.resource) in ("pods", "deployments", "daemonsets", "statefulsets", "jobs", "cronjobs")
+| extend Who = tostring(User.username)
+| where Who != pipeline
+| where not(Who startswith "system:serviceaccount:kube-system:" or Who startswith "system:node:" or Who startswith "system:kube-")
+| project TimeGenerated, Who, Resource = tostring(ObjectRef.resource), Namespace = tostring(ObjectRef.namespace), Name = tostring(ObjectRef.name), SourceIps, UserAgent
+| sort by TimeGenerated desc

@@ -1,0 +1,9 @@
+// Signing requests with no matching customer withdrawal
+// Template: "signing-audit" and "withdrawals" are placeholder index names, and both need a shared request_id.
+// Not yet run against live data. Edit the placeholder values, then tune before alerting.
+FROM signing-audit, withdrawals METADATA _index
+| WHERE @timestamp > NOW() - 1 hour
+| EVAL signed = CASE(_index LIKE "*signing-audit*", 1, 0), asked = CASE(_index LIKE "*withdrawals*", 1, 0)
+| STATS signed = SUM(signed), asked = SUM(asked), first_seen = MIN(@timestamp) BY request_id
+| WHERE signed > 0 AND asked == 0
+| SORT first_seen ASC

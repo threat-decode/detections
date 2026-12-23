@@ -1,0 +1,41 @@
+title: Kubernetes Workload Created Outside The Deployment Pipeline
+id: 6f0f7c1e-3a52-4c0b-9d57-1a2b6e8c0404
+status: experimental
+description: |
+  Detects a container workload created by an identity that is not the deployment pipeline.
+  In the Binance theft a stolen deployment token was used to start a container that could
+  reach the wallet signing service. Edit filter_pipeline before use.
+references:
+  - https://www.binance.com/en/blog/community/3229153443759566763
+  - https://www.ic3.gov/PSA/2026/PSA261217
+author: Threat Decoded
+date: 2026-12-23
+tags:
+  - attack.execution
+  - attack.t1610
+  - attack.credential-access
+  - attack.t1528
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    verb: create
+    objectRef.resource:
+      - pods
+      - deployments
+      - daemonsets
+      - statefulsets
+      - jobs
+      - cronjobs
+  filter_system:
+    user.username|startswith:
+      - 'system:serviceaccount:kube-system:'
+      - 'system:node:'
+      - 'system:kube-'
+  filter_pipeline:
+    user.username: 'system:serviceaccount:ci:YOUR-CI-DEPLOYER'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Emergency changes made by hand, which should have a ticket
+level: high

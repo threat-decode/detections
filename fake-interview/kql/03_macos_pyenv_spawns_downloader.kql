@@ -1,0 +1,11 @@
+// pyenv starts a network or scripting tool
+// Platform: Microsoft Defender XDR advanced hunting (macOS devices onboarded to Defender for Endpoint)
+// Sigma twin: sigma/03_macos_pyenv_spawns_downloader.yml   ATT&CK: T1059.004, T1071
+// Not yet run against live data. Edit the placeholder values first.
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where InitiatingProcessCommandLine contains "/libexec/pyenv" or InitiatingProcessCommandLine contains "/bin/pyenv"
+| where FileName in~ ("curl", "wget", "osascript", "nc", "base64", "openssl")
+| where InitiatingProcessCommandLine !contains "install" and InitiatingProcessCommandLine !contains "update"
+| project Timestamp, DeviceName, AccountName, FileName, ProcessCommandLine, InitiatingProcessCommandLine
+| sort by Timestamp desc

@@ -1,0 +1,14 @@
+// Git clone from a host outside your allowlist, on a Mac
+// Platform: Microsoft Defender XDR advanced hunting (macOS devices onboarded to Defender for Endpoint)
+// Sigma twin: sigma/01_macos_git_clone_unapproved_host.yml   ATT&CK: T1204.002
+// Not yet run against live data. Edit the placeholder values first.
+let approved = dynamic(["://github.com/YOUR-ORG/", "git@github.com:YOUR-ORG/", "://git.your-company.example/"]);
+let macs = DeviceInfo | where Timestamp > ago(7d) | where OSPlatform == "macOS" | distinct DeviceId;
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where DeviceId in (macs)
+| where FileName =~ "git"
+| where ProcessCommandLine has "clone" and (ProcessCommandLine contains "://" or ProcessCommandLine contains "git@")
+| where not(ProcessCommandLine has_any (approved))
+| project Timestamp, DeviceName, AccountName, ProcessCommandLine, InitiatingProcessCommandLine
+| sort by Timestamp desc

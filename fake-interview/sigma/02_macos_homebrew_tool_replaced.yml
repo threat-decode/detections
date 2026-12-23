@@ -1,0 +1,35 @@
+title: Homebrew Tool Replaced By A Process Other Than Homebrew
+id: 6f0f7c1e-3a52-4c0b-9d57-1a2b6e8c0202
+status: experimental
+description: |
+  Detects files being written inside an installed Homebrew package by something other than Homebrew.
+  In the Binance intrusion a setup script swapped the real pyenv for a malicious copy, using a
+  temporary file called pyenv_ in the same folder.
+references:
+  - https://www.binance.com/en/blog/community/3229153443759566763
+  - https://www.ic3.gov/PSA/2026/PSA261217
+author: Threat Decoded
+date: 2026-12-23
+tags:
+  - attack.persistence
+  - attack.t1554
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection_path:
+    TargetFilename|startswith:
+      - '/opt/homebrew/Cellar/'
+      - '/usr/local/Cellar/'
+    TargetFilename|contains:
+      - '/libexec/'
+      - '/bin/'
+  selection_known:
+    TargetFilename|endswith: '/libexec/pyenv_'
+  filter_brew:
+    Image|contains: '/Library/Homebrew/'
+  condition: selection_known or (selection_path and not filter_brew)
+falsepositives:
+  - Homebrew calls cp, mv and tar while installing. If your EDR records the parent process, exclude those when the parent is brew
+  - Package post-install steps and developers patching a tool by hand
+level: medium

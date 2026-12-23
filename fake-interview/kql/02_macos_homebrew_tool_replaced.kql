@@ -1,0 +1,12 @@
+// Homebrew tool replaced by something other than Homebrew
+// Platform: Microsoft Defender XDR advanced hunting (macOS devices onboarded to Defender for Endpoint)
+// Sigma twin: sigma/02_macos_homebrew_tool_replaced.yml   ATT&CK: T1554
+// Not yet run against live data. Edit the placeholder values first.
+DeviceFileEvents
+| where Timestamp > ago(7d)
+| where FolderPath startswith "/opt/homebrew/Cellar/" or FolderPath startswith "/usr/local/Cellar/"
+| where FolderPath contains "/libexec/" or FolderPath contains "/bin/"
+| extend KnownBad = FileName == "pyenv_" or PreviousFileName == "pyenv_"
+| where KnownBad or InitiatingProcessFolderPath !contains "/Library/Homebrew/"
+| project Timestamp, DeviceName, KnownBad, ActionType, FolderPath, PreviousFileName, InitiatingProcessFolderPath, InitiatingProcessCommandLine
+| sort by KnownBad desc, Timestamp desc
