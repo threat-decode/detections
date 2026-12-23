@@ -30,7 +30,7 @@ Each folder has the same layout:
 | Attack | Episode | What's inside | Added |
 |---|---|---|---|
 | [**ClickFix**](clickfix/) | One Paste to Ransomware: How ClickFix Breaks Into Companies | 5 Sigma · 6 KQL · 3 ES\|QL, incl. a kill-chain roll-up | Dec 2026 |
-| [**Fake job interview**](fake-interview/) | The $6.3 Billion Job Interview: Inside the Binance Heist | 5 Sigma · 5 KQL · 2 ES\|QL, incl. a roll-up for Macs | Dec 2026 |
+| [**Binance job interview**](binance-job-interview/) | The $6.3 Billion Job Interview: Inside the Binance Heist | 5 Sigma · 5 KQL · 2 ES\|QL, incl. a roll-up for Macs | Dec 2026 |
 
 ## 🚀 Quick start
 

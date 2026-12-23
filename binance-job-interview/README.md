@@ -4,7 +4,7 @@
 
 [← All detections](../README.md)
 
-# 🎭 Fake Job Interview Detections
+# 🎭 Binance Job Interview Detections
 
 Hunting queries and detection rules from the Threat Decoded episode **"The $6.3 Billion Job Interview: Inside the Binance Heist"**.
 
@@ -19,7 +19,7 @@ A fake company interviews a developer and asks them to run a "coding test" on th
 | 3 | pyenv starts a network or scripting tool | [yml](sigma/03_macos_pyenv_spawns_downloader.yml) | [kql](kql/03_macos_pyenv_spawns_downloader.kql) | ¹ | T1059.004, T1071 |
 | 4 | Kubernetes workload created outside the deployment pipeline | [yml](sigma/04_k8s_workload_created_outside_pipeline.yml) | [kql](kql/04_k8s_workload_created_outside_pipeline.kql) |  | T1610, T1528 |
 | 5 | Pipeline deployment token used from outside the build network | [yml](sigma/05_k8s_deploy_token_new_source.yml) | [kql](kql/05_k8s_deploy_token_new_source.kql) |  | T1528, T1078 |
-| 6 | **Roll-up**: Macs with 2+ stages in 24 hours | | | [esql](esql/01_fake_interview_rollup.esql) | |
+| 6 | **Roll-up**: Macs with 2+ stages in 24 hours | | | [esql](esql/01_binance_job_interview_rollup.esql) | |
 | 7 | **Template**: signed payment with no matching withdrawal request | | | [esql](esql/02_signing_without_withdrawal.esql) | |
 
 ¹ Covered as a stage of the ES|QL roll-up. For a standalone version, convert the Sigma rule.
